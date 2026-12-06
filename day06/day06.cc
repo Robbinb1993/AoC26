@@ -60,56 +60,52 @@ vector<pair<int, int>> getCoordinates(const vector<vector<int>> &grid) {
     const int N = int(grid.size());
     const int M = int(grid[0].size());
 
-    vector<pair<int, int>> coordinates(adj.size());
+    vector<pair<int, int>> points(4);
 
-    for (int i = 0; i < N; i++)
-        for (int j = 0; j < M; j++)
-            coordinates[grid[i][j]] = {i, j};
+    for (int i = 0; i < N; i++) {
+        for (int j = 0; j < M; j++) {
+            const int u = grid[i][j];
 
-    const int dx = ANCHOR1.first - coordinates[1].first;
-    const int dy = ANCHOR1.second - coordinates[1].second;
-
-    for (int i = 0; i < N; i++)
-        for (int j = 0; j < M; j++)
-            coordinates[grid[i][j]] = {i + dx, j + dy};
-
-    return coordinates;
-}
-
-void rotateGrid(vector<vector<int>> &grid) {
-    const int N = int(grid.size());
-    const int M = int(grid[0].size());
-
-    vector<vector<int>> rotated(M, vector<int>(N));
-
-    for (int i = 0; i < N; i++)
-        for (int j = 0; j < M; j++)
-            rotated[j][N - 1 - i] = grid[i][j];
-
-    grid.swap(rotated);
-}
-
-void flipGrid(vector<vector<int>> &grid) {
-    for (auto &row : grid)
-        reverse(row.begin(), row.end());
-}
-
-bool orientGrid(vector<vector<int>> &grid) {
-    // Try all 8 orientations (4 rotations, 2 reflections) until the anchor coordinates match
-    for (int flip = 0; flip < 2; flip++) {
-        for (int rot = 0; rot < 4; rot++) {
-            auto coordinates = getCoordinates(grid);
-
-            if (coordinates[2] == ANCHOR2 && coordinates[3] == ANCHOR3)
-                return true;
-
-            rotateGrid(grid);
+            if (u >= 1 && u <= 3)
+                points[u - 1] = {i, j};
+            else if (u == TARGET)
+                points[3] = {i, j};
         }
-
-        flipGrid(grid);
     }
 
-    return false;
+    return points;
+}
+
+void rotatePoints(vector<pair<int, int>> &points) {
+    for (auto &[x, y] : points) {
+        const int tmp = x;
+        x = -y;
+        y = tmp;
+    }
+}
+
+void flipPoints(vector<pair<int, int>> &points) {
+    for (auto &[x, y] : points)
+        x = -x;
+}
+
+pair<int, int> orientPoints(vector<pair<int, int>> points) {
+    for (int flip = 0; flip < 2; flip++) {
+        for (int rot = 0; rot < 4; rot++) {
+            const int dx = ANCHOR1.first - points[0].first;
+            const int dy = ANCHOR1.second - points[0].second;
+
+            if (make_pair(points[1].first + dx, points[1].second + dy) == ANCHOR2 &&
+                make_pair(points[2].first + dx, points[2].second + dy) == ANCHOR3)
+                return {points[3].first + dx, points[3].second + dy};
+
+            rotatePoints(points);
+        }
+
+        flipPoints(points);
+    }
+
+    throw runtime_error("No valid orientation found");
 }
 
 int main() {
@@ -158,13 +154,8 @@ int main() {
     const int M = int(grid[0].size());
     const int part1 = grid[N / 2][M / 2];
 
-    if (!orientGrid(grid)) {
-        cout << "No valid orientation found\n";
-        return 1;
-    }
-
-    auto coordinates = getCoordinates(grid);
-    auto [x, y] = coordinates[TARGET];
+    auto points = getCoordinates(grid);
+    auto [x, y] = orientPoints(points);
 
     const auto end = chrono::steady_clock::now();
     const double elapsedMs = chrono::duration<double, milli>(end - start).count();
