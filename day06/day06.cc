@@ -10,22 +10,18 @@ constexpr int TARGET = 2026;
 vector<vector<int>> adj;
 
 vector<vector<int>> buildGrid(const int source) {
-    int nodes = 0;
-
-    for (const auto &edges : adj)
-        nodes += !edges.empty();
-
-    const int N = int(sqrt(nodes));
-
-    vector<vector<int>> grid(N, vector<int>(N, -1));
+    vector<vector<int>> grid(1);
     vector<bool> visited(adj.size(), false);
 
     int u = source;
 
-    // Build the 1st row of the grid
-    for (int j = 0; j < N; j++) {
-        grid[0][j] = u;
+    // Build the first row until the next corner is reached
+    while (true) {
+        grid[0].push_back(u);
         visited[u] = true;
+
+        if (u != source && adj[u].size() == 2)
+            break;
 
         for (int v : adj[u]) {
             if (!visited[v] && adj[v].size() <= 3) {
@@ -35,34 +31,46 @@ vector<vector<int>> buildGrid(const int source) {
         }
     }
 
-    // Build row 2 until N
-    for (int i = 1; i < N; i++) {
-        for (int j = 0; j < N; j++) {
-            for (int v : adj[grid[i - 1][j]]) {
+    const int M = int(grid[0].size());
+
+    // Build the remaining rows
+    while (true) {
+        vector<int> row;
+
+        for (int j = 0; j < M; j++) {
+            for (int v : adj[grid.back()[j]]) {
                 if (!visited[v]) {
-                    grid[i][j] = v;
+                    row.push_back(v);
                     visited[v] = true;
                     break;
                 }
             }
         }
+
+        if (row.empty())
+            break;
+
+        grid.push_back(move(row));
     }
 
     return grid;
 }
 
 vector<pair<int, int>> getCoordinates(const vector<vector<int>> &grid) {
+    const int N = int(grid.size());
+    const int M = int(grid[0].size());
+
     vector<pair<int, int>> coordinates(adj.size());
 
-    for (int i = 0; i < int(grid.size()); i++)
-        for (int j = 0; j < int(grid[0].size()); j++)
+    for (int i = 0; i < N; i++)
+        for (int j = 0; j < M; j++)
             coordinates[grid[i][j]] = {i, j};
 
-    int dx = ANCHOR1.first - coordinates[1].first;
-    int dy = ANCHOR1.second - coordinates[1].second;
+    const int dx = ANCHOR1.first - coordinates[1].first;
+    const int dy = ANCHOR1.second - coordinates[1].second;
 
-    for (int i = 0; i < int(grid.size()); i++)
-        for (int j = 0; j < int(grid[0].size()); j++)
+    for (int i = 0; i < N; i++)
+        for (int j = 0; j < M; j++)
             coordinates[grid[i][j]] = {i + dx, j + dy};
 
     return coordinates;
@@ -70,13 +78,15 @@ vector<pair<int, int>> getCoordinates(const vector<vector<int>> &grid) {
 
 void rotateGrid(vector<vector<int>> &grid) {
     const int N = int(grid.size());
+    const int M = int(grid[0].size());
+
+    vector<vector<int>> rotated(M, vector<int>(N));
 
     for (int i = 0; i < N; i++)
-        for (int j = i + 1; j < N; j++)
-            swap(grid[i][j], grid[j][i]);
+        for (int j = 0; j < M; j++)
+            rotated[j][N - 1 - i] = grid[i][j];
 
-    for (auto &row : grid)
-        reverse(row.begin(), row.end());
+    grid.swap(rotated);
 }
 
 void flipGrid(vector<vector<int>> &grid) {
@@ -145,7 +155,8 @@ int main() {
     auto grid = buildGrid(source);
 
     const int N = int(grid.size());
-    const int part1 = grid[N / 2][N / 2];
+    const int M = int(grid[0].size());
+    const int part1 = grid[N / 2][M / 2];
 
     if (!orientGrid(grid)) {
         cout << "No valid orientation found\n";
