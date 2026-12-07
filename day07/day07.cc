@@ -21,7 +21,9 @@ int getId(const string &name) {
 
 int main() {
     ios_base::sync_with_stdio(false);
-    cin.tie(NULL);
+    cin.tie(nullptr);
+
+    const auto start = chrono::steady_clock::now();
 
     ifstream in("in.txt");
     string s;
@@ -74,11 +76,16 @@ int main() {
     auto xSolution = gaussX.solve();
     auto ySolution = gaussY.solve();
 
+    const auto end = chrono::steady_clock::now();
+    const double elapsedMs = chrono::duration<double, milli>(end - start).count();
+
     for (const auto &target : {TARGET1, TARGET2}) {
         const int id = nameToId.at(target);
 
         cout << llround(*xSolution[id]) << "," << llround(*ySolution[id]) << '\n';
     }
+
+    cout << "Execution time: " << elapsedMs << " ms\n";
 
     return 0;
 }
