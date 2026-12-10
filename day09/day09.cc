@@ -49,10 +49,6 @@ vector<pair<int, int>> getNeighbours(const int x, const int y, const char shape)
     return neighbours;
 }
 
-bool isBlocking(const char neighbour, const Direction fromDir) {
-    return neighbour != '.' && !hasConnection(neighbour, fromDir);
-}
-
 vector<char> getCandidates(const int x, const int y, const vector<string> &grid) {
     vector<char> candidates;
 
@@ -98,7 +94,7 @@ bool tryPlace(const int x, const int y, vector<string> &grid, DSU &dsu, const bo
     if (!useDSU)
         return false;
 
-    vector<char> validCandidates;
+    char validCandidate = ' ';
     const int id = getId(x, y);
 
     for (const char candidate : candidates) {
@@ -117,16 +113,16 @@ bool tryPlace(const int x, const int y, vector<string> &grid, DSU &dsu, const bo
                 continue;
         }
 
-        if (!validCandidates.empty())
+        if (validCandidate != ' ')
             return false;
 
-        validCandidates.push_back(candidate);
+        validCandidate = candidate;
     }
 
-    if (validCandidates.empty())
+    if (validCandidate == ' ')
         return false;
 
-    grid[x][y] = validCandidates.front();
+    grid[x][y] = validCandidate;
     return true;
 }
 
@@ -135,7 +131,7 @@ bool deduceShapes(vector<string> &grid, DSU &dsu, const bool useDSU) {
 
     for (int i = 1; i < N - 1; i++) {
         for (int j = 1; j < M - 1; j++) {
-            if (grid[i][j] == '.' && tryPlace(i, j, grid, dsu, useDSU)) {
+            if (tryPlace(i, j, grid, dsu, useDSU)) {
                 addConnections(i, j, grid, dsu);
                 change = true;
             }
@@ -147,21 +143,14 @@ bool deduceShapes(vector<string> &grid, DSU &dsu, const bool useDSU) {
 
 int getPrintTime(const char shape) {
     switch (shape) {
-    case '|':
-        return 2;
-    case '-':
-        return 3;
-    case 'F':
-        return 5;
-    case '7':
-        return 7;
-    case 'L':
-        return 11;
-    case 'J':
-        return 13;
+    case '|': return 2;
+    case '-': return 3;
+    case 'F': return 5;
+    case '7': return 7;
+    case 'L': return 11;
+    case 'J': return 13;
+    default: return 0;
     }
-
-    return 0;
 }
 
 long long calculateAnswer(const vector<string> &grid) {
