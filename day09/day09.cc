@@ -1,4 +1,5 @@
 #include <bits/stdc++.h>
+#include "dsu.hpp"
 using namespace std;
 
 const int DX[4] = {-1, 0, 1, 0};
@@ -6,46 +7,6 @@ const int DY[4] = {0, 1, 0, -1};
 
 int N, M;
 int traceCount = 0;
-
-class DSU {
-private:
-    std::vector<int> parent, size;
-
-public:
-    DSU(const int n) {
-        parent.assign(n, 0);
-        size.assign(n, 1);
-        std::iota(parent.begin(), parent.end(), 0);
-    }
-    int getSetSize(int v);
-    int findSetParent(int v);
-    bool sameSet(int a, int b);
-    void uniteSets(int a, int b);
-};
-
-int DSU::getSetSize(int v) {
-    int p = findSetParent(v);
-    return size[p];
-}
-
-int DSU::findSetParent(int v) {
-    if (v == parent[v])
-        return v;
-    return parent[v] = findSetParent(parent[v]);
-}
-
-bool DSU::sameSet(int a, int b) { return findSetParent(a) == findSetParent(b); }
-
-void DSU::uniteSets(int a, int b) {
-    a = findSetParent(a);
-    b = findSetParent(b);
-    if (a != b) {
-        if (size[a] < size[b])
-            std::swap(a, b);
-        parent[b] = a;
-        size[a] += size[b];
-    }
-}
 
 int getId(const int x, const int y) { return x * M + y; }
 
