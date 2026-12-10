@@ -80,10 +80,6 @@ int solve(const Grid &grid) {
     }
 
     const auto shelterDist = calculateDistances(grid);
-    const bool reachable = all_of(initial.begin(), initial.end(), [&](const auto &position) {
-        const auto [x, y] = position;
-        return shelterDist[x][y] != -1;
-    });
 
     auto moveCount = [](const State &) { return 4; };
     auto nextState = [&](const State &state, int direction) {
@@ -117,10 +113,8 @@ int solve(const Grid &grid) {
 
     auto timed = [&](const char *name, const auto &solver) {
         const auto start = chrono::steady_clock::now();
-        const int steps = reachable ? solver.solve(initial) : -1;
-        const double ms =
-            reachable ? chrono::duration<double, milli>(chrono::steady_clock::now() - start).count()
-                      : 0;
+        const int steps = solver.solve(initial);
+        const double ms = chrono::duration<double, milli>(chrono::steady_clock::now() - start).count();
         cerr << fixed << setprecision(3) << "  " << name << "  " << steps << " moves  (" << ms
              << " ms)\n";
         return steps;
