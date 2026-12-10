@@ -30,19 +30,15 @@ struct StateHash {
     }
 };
 
-vector<vector<int>> calculateDistances(const Grid &grid) {
+vector<vector<int>> calculateDistances(const Grid &grid, const vector<pair<int, int>> &shelters) {
     const int N = (int)grid.size();
     const int M = (int)grid.front().size();
     vector<vector<int>> dist(N, vector<int>(M, -1));
     queue<pair<int, int>> Q;
 
-    for (int i = 0; i < N; i++) {
-        for (int j = 0; j < M; j++) {
-            if (grid[i][j] == 'S') {
-                dist[i][j] = 0;
-                Q.emplace(i, j);
-            }
-        }
+    for (const auto &[x, y] : shelters) {
+        dist[x][y] = 0;
+        Q.emplace(x, y);
     }
 
     while (!Q.empty()) {
@@ -68,18 +64,18 @@ int solve(const Grid &grid) {
     const int N = (int)grid.size();
     const int M = (int)grid.front().size();
     State initial;
-    vector<vector<bool>> shelters(N, vector<bool>(M, false));
+    vector<pair<int, int>> shelters;
 
     for (int i = 0; i < N; i++) {
         for (int j = 0; j < M; j++) {
             if (grid[i][j] == '@')
                 initial.emplace_back(i, j);
             else if (grid[i][j] == 'S')
-                shelters[i][j] = true;
+                shelters.emplace_back(i, j);
         }
     }
 
-    const auto shelterDist = calculateDistances(grid);
+    const auto shelterDist = calculateDistances(grid, shelters);
 
     auto moveCount = [](const State &) { return 4; };
     auto nextState = [&](const State &state, int direction) {
@@ -96,7 +92,7 @@ int solve(const Grid &grid) {
     };
     auto isGoal = [&](const State &state) {
         for (const auto &[x, y] : state) {
-            if (!shelters[x][y])
+            if (shelterDist[x][y] != 0)
                 return false;
         }
         return true;
