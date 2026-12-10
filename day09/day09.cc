@@ -120,7 +120,7 @@ vector<char> getCandidates(const int x, const int y, const vector<string> &grid)
     return candidates;
 }
 
-bool tryPlace(const int x, const int y, vector<string> &grid, DSU &dsu) {
+bool tryPlace(const int x, const int y, vector<string> &grid, DSU &dsu, const bool useDSU) {
     if (grid[x][y] != '.')
         return false;
 
@@ -133,6 +133,9 @@ bool tryPlace(const int x, const int y, vector<string> &grid, DSU &dsu) {
         grid[x][y] = candidates.front();
         return true;
     }
+
+    if (!useDSU)
+        return false;
 
     vector<char> validCandidates;
     const int id = getId(x, y);
@@ -166,12 +169,12 @@ bool tryPlace(const int x, const int y, vector<string> &grid, DSU &dsu) {
     return true;
 }
 
-bool deduceShapes(vector<string> &grid, DSU &dsu) {
+bool deduceShapes(vector<string> &grid, DSU &dsu, const bool useDSU) {
     bool change = false;
 
     for (int i = 1; i < N - 1; i++) {
         for (int j = 1; j < M - 1; j++) {
-            if (grid[i][j] == '.' && tryPlace(i, j, grid, dsu)) {
+            if (grid[i][j] == '.' && tryPlace(i, j, grid, dsu, useDSU)) {
                 addConnections(i, j, grid, dsu);
                 change = true;
             }
@@ -198,6 +201,21 @@ int getPrintTime(const char shape) {
     }
 
     return 0;
+}
+
+long long calculateAnswer(const vector<string> &grid) {
+    long long ans = 0;
+
+    for (int i = 1; i < N - 1; i++) {
+        for (int j = 1; j < M - 1; j++) {
+            if (grid[i][j] != '.' && grid[i][j] != '#') {
+                const long long factor = i + (j - 1) * 1000LL;
+                ans += factor * getPrintTime(grid[i][j]);
+            }
+        }
+    }
+
+    return ans;
 }
 
 int main() {
@@ -233,29 +251,19 @@ int main() {
         for (int j = 1; j < M - 1; j++)
             addConnections(i, j, grid, dsu);
 
-    bool change = true;
+    while (deduceShapes(grid, dsu, false))
+        ;
 
-    while (change)
-        change = deduceShapes(grid, dsu);
+    cout << "Part 1: " << calculateAnswer(grid) << '\n';
 
-    long long ans = 0;
+    while (deduceShapes(grid, dsu, true))
+        ;
 
-    for (int i = 1; i < N - 1; i++) {
-        for (int j = 1; j < M - 1; j++) {
-            if (grid[i][j] != '.' && grid[i][j] != '#') {
-                const long long factor = i + (j - 1) * 1000LL;
-                ans += factor * getPrintTime(grid[i][j]);
-            }
-        }
-    }
+    cout << "Part 2: " << calculateAnswer(grid) << '\n';
 
     const auto end = chrono::steady_clock::now();
     const double elapsedMs = chrono::duration<double, milli>(end - start).count();
 
-    for (int i = 1; i < N - 1; i++)
-        cout << grid[i].substr(1, M - 2) << '\n';
-
-    cout << ans << '\n';
     cout << "Execution time: " << elapsedMs << " ms\n";
 
     return 0;
