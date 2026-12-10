@@ -28,6 +28,7 @@ public:
           isGoal(std::move(goalTest)), heuristic(std::move(estimate)), hash(std::move(stateHash)) {}
 
     int solve(const State &initial) const {
+        // Order by f, then prefer larger g.
         using Node = std::tuple<int, int, State>;
         std::priority_queue<Node, std::vector<Node>, std::greater<Node>> pq;
         std::unordered_map<State, int, Hash> dist(0, hash);
@@ -35,8 +36,9 @@ public:
         pq.emplace(heuristic(initial), 0, initial);
 
         while (!pq.empty()) {
-            auto [f, steps, curr] = pq.top();
+            auto [f, negSteps, curr] = pq.top();
             pq.pop();
+            const int steps = -negSteps;
 
             if (steps > dist.at(curr))
                 continue;
@@ -55,7 +57,7 @@ public:
                 }
 
                 const int h = heuristic(next);
-                pq.emplace(nextSteps + h, nextSteps, std::move(next));
+                pq.emplace(nextSteps + h, -nextSteps, std::move(next));
             }
         }
 
