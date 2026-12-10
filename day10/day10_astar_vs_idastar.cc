@@ -11,9 +11,12 @@ using State = vector<pair<int, int>>;
 constexpr int DX[4] = {-1, 0, 1, 0};
 constexpr int DY[4] = {0, 1, 0, -1};
 
-bool isOpen(const Grid &grid, int x, int y) {
-    return x >= 0 && y >= 0 && (size_t)x < grid.size() &&
-           (size_t)y < grid[(size_t)x].size() && grid[(size_t)x][(size_t)y] != '#';
+bool isOpen(const Grid &grid, const int x, const int y) {
+    if (x < 0 || y < 0)
+        return false;
+
+    const size_t row = (size_t)x, col = (size_t)y;
+    return row < grid.size() && col < grid[row].size() && grid[row][col] != '#';
 }
 
 struct StateHash {
@@ -143,7 +146,7 @@ int main() {
     ios_base::sync_with_stdio(false);
     cin.tie(nullptr);
 
-    ifstream in("in.txt");
+    ifstream in("day10_astar_stress_test.txt");
     string line;
 
     long long tot = 1;
