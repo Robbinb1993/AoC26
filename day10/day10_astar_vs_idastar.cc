@@ -12,11 +12,8 @@ constexpr int DX[4] = {-1, 0, 1, 0};
 constexpr int DY[4] = {0, 1, 0, -1};
 
 bool isOpen(const Grid &grid, const int x, const int y) {
-    if (x < 0 || y < 0)
-        return false;
-
-    const size_t row = (size_t)x, col = (size_t)y;
-    return row < grid.size() && col < grid[row].size() && grid[row][col] != '#';
+    return x >= 0 && x < (int)grid.size() &&
+           y >= 0 && y < (int)grid[x].size() && grid[x][y] != '#';
 }
 
 struct StateHash {
@@ -34,16 +31,16 @@ struct StateHash {
 };
 
 vector<vector<int>> calculateDistances(const Grid &grid) {
-    const size_t N = grid.size();
-    const size_t M = grid.front().size();
+    const int N = (int)grid.size();
+    const int M = (int)grid.front().size();
     vector<vector<int>> dist(N, vector<int>(M, -1));
     queue<pair<int, int>> Q;
 
-    for (size_t i = 0; i < N; i++) {
-        for (size_t j = 0; j < M; j++) {
+    for (int i = 0; i < N; i++) {
+        for (int j = 0; j < M; j++) {
             if (grid[i][j] == 'S') {
                 dist[i][j] = 0;
-                Q.emplace((int)i, (int)j);
+                Q.emplace(i, j);
             }
         }
     }
@@ -51,20 +48,16 @@ vector<vector<int>> calculateDistances(const Grid &grid) {
     while (!Q.empty()) {
         const auto [x, y] = Q.front();
         Q.pop();
-        const int nextDistance = dist[(size_t)x][(size_t)y] + 1;
 
         for (int d = 0; d < 4; d++) {
             const int nx = x + DX[d];
             const int ny = y + DY[d];
 
-            if (!isOpen(grid, nx, ny))
+            if (!isOpen(grid, nx, ny) || dist[nx][ny] != -1)
                 continue;
 
-            int &distance = dist[(size_t)nx][(size_t)ny];
-            if (distance == -1) {
-                distance = nextDistance;
-                Q.emplace(nx, ny);
-            }
+            dist[nx][ny] = dist[x][y] + 1;
+            Q.emplace(nx, ny);
         }
     }
 
@@ -72,15 +65,15 @@ vector<vector<int>> calculateDistances(const Grid &grid) {
 }
 
 int solve(const Grid &grid) {
-    const size_t N = grid.size();
-    const size_t M = grid.front().size();
+    const int N = (int)grid.size();
+    const int M = (int)grid.front().size();
     State initial;
     vector<vector<bool>> shelters(N, vector<bool>(M, false));
 
-    for (size_t i = 0; i < N; i++) {
-        for (size_t j = 0; j < M; j++) {
+    for (int i = 0; i < N; i++) {
+        for (int j = 0; j < M; j++) {
             if (grid[i][j] == '@')
-                initial.emplace_back((int)i, (int)j);
+                initial.emplace_back(i, j);
             else if (grid[i][j] == 'S')
                 shelters[i][j] = true;
         }
@@ -89,7 +82,7 @@ int solve(const Grid &grid) {
     const auto shelterDist = calculateDistances(grid);
     const bool reachable = all_of(initial.begin(), initial.end(), [&](const auto &position) {
         const auto [x, y] = position;
-        return shelterDist[(size_t)x][(size_t)y] != -1;
+        return shelterDist[x][y] != -1;
     });
 
     auto moveCount = [](const State &) { return 4; };
@@ -107,7 +100,7 @@ int solve(const Grid &grid) {
     };
     auto isGoal = [&](const State &state) {
         for (const auto &[x, y] : state) {
-            if (!shelters[(size_t)x][(size_t)y])
+            if (!shelters[x][y])
                 return false;
         }
         return true;
@@ -115,7 +108,7 @@ int solve(const Grid &grid) {
     auto heuristic = [&](const State &state) {
         int h = 0;
         for (const auto &[x, y] : state)
-            h = max(h, shelterDist[(size_t)x][(size_t)y]);
+            h = max(h, shelterDist[x][y]);
         return h;
     };
 
